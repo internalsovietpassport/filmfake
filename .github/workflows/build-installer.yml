@@ -1,0 +1,76 @@
+name: Build Windows installer
+
+on:
+  workflow_dispatch:          # the "Run workflow" button on the Actions tab
+  push:
+    tags: ["v*"]              # pushing/creating a release tag like v1.0 also builds and publishes
+
+permissions:
+  contents: write             # lets the tag build attach the installers to a GitHub Release
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build tools
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy opencv-python-headless psutil pyinstaller
+
+      - name: Build the program
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --windowed --name Filmfake `
+            --exclude-module matplotlib --exclude-module scipy --exclude-module pandas --exclude-module PIL `
+            --exclude-module IPython --exclude-module pytest --exclude-module cupy --exclude-module cupyx `
+            --exclude-module unittest --exclude-module pydoc --exclude-module test `
+            --hidden-import filmfake --hidden-import psutil `
+            filmfake_gui.py
+          if (Test-Path ARRI_LogC2Video_Classic709_adobe3d_33.cube) { Copy-Item ARRI_LogC2Video_Classic709_adobe3d_33.cube dist/Filmfake/ }
+          Copy-Item THIRD_PARTY_NOTICES.txt dist/Filmfake/
+
+      - name: Make sure Inno Setup is present
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          if (-not (Test-Path $iscc)) { throw "Inno Setup not found" }
+
+      - name: Installer without GPU option (small)
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DOutName=Filmfake-Setup-CPU installer\Filmfake.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+
+      - name: Build the NVIDIA GPU pack (CUDA 12, also works on GTX 10-series)
+        shell: pwsh
+        run: |
+          python -m pip install --target gpu "cupy-cuda12x[ctk]"
+          Get-ChildItem gpu -Directory -Filter "numpy*" | Remove-Item -Recurse -Force
+          if (Test-Path gpu/bin) { Remove-Item gpu/bin -Recurse -Force }
+
+      - name: Installer with the GPU option (large)
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DOutName=Filmfake-Setup installer\Filmfake.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+          Get-ChildItem out | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Filmfake-installers
+          path: out/*.exe
+          retention-days: 30
+
+      - name: Attach to the GitHub Release (tag builds only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.exe
