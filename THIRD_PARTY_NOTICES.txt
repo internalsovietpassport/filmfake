@@ -1,0 +1,8 @@
+Filmfake bundles or downloads the following. Check each licence before you redistribute.
+
+Bundled in the program folder:
+  Python (PSF licence), numpy (BSD-3), OpenCV (Apache-2.0), psutil (BSD-3), Tcl/Tk (BSD-style).
+  (No LUT is bundled. Use 'Load a LUT file' in Filmfake; ARRI's LogC to Rec709 LUT is available from ARRI.)
+
+Downloaded on first run (not part of Filmfake's own files):
+  ffmpeg (GPL build including x264) from its maintainers' hosting - https://ffmpeg.org / https://www.gyan.dev/ffmpeg/builds/

@@ -1,0 +1,13 @@
+Delete this file after you've done it.
+
+1. github.com > New repository > name it "filmfake" > Create. (Public is simplest and free. See the note on private below.)
+2. On the new repo page click "uploading an existing file", then drag EVERYTHING from this folder in
+   (including the hidden ".github" folder, filmfake.py, filmfake_gui.py, installer, docs...). Click Commit.
+   If ".github" didn't come across: Add file > Create new file, type  .github/workflows/build-installer.yml
+   as the name, and paste in the contents of that file.
+3. Click the "Actions" tab > "Build Windows installer" > "Run workflow". It takes about 10-20 minutes.
+4. When it's green, open the run and download "Filmfake-installers" at the bottom: it holds
+   Filmfake-Setup.exe (with the GPU tick box) and Filmfake-Setup-CPU.exe.
+
+To publish for other people: Releases > "Draft a new release" > create the tag  v1.0  > Publish.
+That builds again and attaches both installers to the release automatically.
